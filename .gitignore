@@ -29,3 +29,22 @@ tools/
 # Eval frameworks
 claudeeval/
 codexeval/
+
+# Swift/Xcode
+.build/
+DerivedData/
+*.swiftpm/
+Packages/
+
+# Node/TypeScript
+node_modules/
+dist/
+*.log
+.env*
+
+# Editor and temporary files
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
