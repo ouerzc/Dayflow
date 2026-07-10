@@ -66,6 +66,7 @@ Dayflow runs quietly on your Mac and builds a useful record of your day from you
 | Weekly review | It aggregates your timeline into focus patterns, categories, app usage, and interaction graphs. | You can see where the week actually went and spot the habits that helped or hurt. |
 | Distraction tracking | Dayflow identifies distracting sessions and shows them alongside focused work. | You can catch drift early without manually labeling every break. |
 | Timeline export | Export your timeline as Markdown for any date range. | Useful for status updates, client notes, personal reviews, or saving a searchable record. |
+| Text backup | Export and import a `.dayflowbackup` file with dated timeline, journal, and standup text. | Move readable Dayflow history between Macs without copying videos, screenshots, recordings, thumbnails, or timelapses. |
 | Local-first storage | Recordings, timeline data, and the app database stay on your Mac by default. | You stay in control of sensitive screen history and can delete it whenever you want. |
 | AI provider choice | Use local models, Gemini, ChatGPT, or Claude depending on your privacy and quality needs. | You can trade off privacy, cost, speed, and summary quality instead of being locked into one backend. |
 | Automatic cleanup | Configure storage limits and let Dayflow purge old recordings automatically. | You get the value of a work journal without filling your disk forever. |
@@ -93,6 +94,8 @@ You choose how AI analysis runs:
 - ChatGPT or Claude through their local CLI tools
 
 If you choose a cloud provider, activity data needed for analysis is sent to that provider. If you choose local models, analysis stays on your machine.
+
+Markdown export is for sharing or archiving a readable timeline. Text backup is for moving Dayflow text data between Macs: it preserves dates and readable text, validates the package before import, and excludes media files and media file paths.
 
 ## Install
 

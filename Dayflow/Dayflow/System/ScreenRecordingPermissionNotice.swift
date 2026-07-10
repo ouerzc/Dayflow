@@ -7,6 +7,22 @@ enum ScreenRecordingPermissionNotice {
     CGPreflightScreenCaptureAccess()
   }
 
+  @discardableResult
+  static func requestAccess() -> Bool {
+    guard !isGranted else { return true }
+    return CGRequestScreenCaptureAccess()
+  }
+
+  static func requestAccessThenOpenSystemSettings() {
+    if !isGranted {
+      _ = requestAccess()
+    }
+
+    if !isGranted {
+      openSystemSettings()
+    }
+  }
+
   static func post(reason: String) {
     let notification = {
       NotificationCenter.default.post(

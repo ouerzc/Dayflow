@@ -80,6 +80,18 @@ This document lists manual events, properties, and code locations. All events re
 - provider_setup_completed
   - props: `provider: gemini|ollama|dayflow`
   - file: Views/UI/SettingsView.swift
+- text_backup_exported
+  - props: `success: bool`, `scope: selectedRange|allTextRecords`, `format: dayflowbackup`, `start_day?: yyyy-MM-dd`, `end_day?: yyyy-MM-dd`, `day_count?: int`, `timeline_card_count?: int`, `journal_entry_count?: int`, `daily_standup_count?: int`, `total_text_record_count?: int`, `media_included: false`
+  - privacy: aggregate counts and dates only; no backed-up text content and no file paths
+  - file: Views/UI/Settings/DataBackupSettingsViewModel.swift
+- text_backup_import_previewed
+  - props: `success: bool`, `start_day?: yyyy-MM-dd`, `end_day?: yyyy-MM-dd`, `day_count?: int`, `records_to_add?: int`, `duplicates_to_skip?: int`, `conflicts_to_skip?: int`, `total_text_record_count?: int`, `media_included: false`
+  - privacy: aggregate preview counts only; no backed-up text content and no selected file path
+  - file: Views/UI/Settings/DataBackupSettingsViewModel.swift
+- text_backup_imported
+  - props: `success: bool`, `start_day?: yyyy-MM-dd`, `end_day?: yyyy-MM-dd`, `added_total?: int`, `duplicates_skipped?: int`, `conflicts_skipped?: int`, `rejected_items?: int`, `media_included: false`
+  - privacy: aggregate result counts only; no backed-up text content and no selected file path
+  - file: Views/UI/Settings/DataBackupSettingsViewModel.swift
 
 ## Navigation & Timeline
 - tab_selected

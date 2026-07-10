@@ -197,12 +197,16 @@ final class StorageManager: StorageManaging, @unchecked Sendable {
   var checkpointTimer: DispatchSourceTimer?
   var backupTimer: DispatchSourceTimer?
 
-  init() {
+  convenience init() {
+    let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    let baseDir = appSupport.appendingPathComponent("Dayflow", isDirectory: true)
+    self.init(dayflowBaseDir: baseDir, startSchedulers: true)
+  }
+
+  init(dayflowBaseDir baseDir: URL, startSchedulers: Bool) {
     UserDefaultsMigrator.migrateIfNeeded()
     StoragePathMigrator.migrateIfNeeded()
 
-    let appSupport = fileMgr.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    let baseDir = appSupport.appendingPathComponent("Dayflow", isDirectory: true)
     let recordingsDir = baseDir.appendingPathComponent("recordings", isDirectory: true)
     let backupDir = baseDir.appendingPathComponent("backups", isDirectory: true)
 
@@ -258,16 +262,18 @@ final class StorageManager: StorageManaging, @unchecked Sendable {
     migrateLegacyChunkPathsIfNeeded()
     truncateOversizedLLMCallBodiesIfNeeded()
 
-    // Run initial purge, then schedule hourly
-    purgeIfNeeded()
-    TimelapseStorageManager.shared.purgeIfNeeded()
-    startPurgeScheduler()
+    if startSchedulers {
+      // Run initial purge, then schedule hourly
+      purgeIfNeeded()
+      TimelapseStorageManager.shared.purgeIfNeeded()
+      startPurgeScheduler()
 
-    // Schedule WAL checkpoints every 5 minutes to prevent data loss
-    startCheckpointScheduler()
+      // Schedule WAL checkpoints every 5 minutes to prevent data loss
+      startCheckpointScheduler()
 
-    // Schedule daily backups
-    startBackupScheduler()
+      // Schedule daily backups
+      startBackupScheduler()
+    }
   }
 
   // TEMPORARY DEBUG: Timing helpers for database operations

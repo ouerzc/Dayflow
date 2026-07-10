@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsDataTabView: View {
   @ObservedObject var viewModel: OtherSettingsViewModel
+  @StateObject private var backupViewModel = DataBackupSettingsViewModel()
   @State private var activeExportDatePicker: ExportDatePicker?
   @State private var isReprocessDatePickerExpanded = false
 
@@ -14,6 +15,20 @@ struct SettingsDataTabView: View {
     VStack(alignment: .leading, spacing: SettingsStyle.sectionSpacing) {
       exportSection
       reprocessSection
+    }
+    .sheet(
+      isPresented: Binding(
+        get: { backupViewModel.pendingImportPreview != nil },
+        set: { isPresented in
+          if isPresented == false {
+            backupViewModel.cancelImportPreview()
+          }
+        }
+      )
+    ) {
+      if let preview = backupViewModel.pendingImportPreview {
+        DataBackupImportPreviewSheet(viewModel: backupViewModel, preview: preview)
+      }
     }
   }
 
@@ -106,6 +121,83 @@ struct SettingsDataTabView: View {
           Text(error)
             .font(.custom("Figtree", size: 12))
             .foregroundColor(SettingsStyle.destructive)
+        }
+
+        Rectangle()
+          .fill(SettingsStyle.divider)
+          .frame(height: 1)
+          .padding(.vertical, 2)
+
+        VStack(alignment: .leading, spacing: 12) {
+          Text("Text backup")
+            .font(.custom("Figtree", size: 13))
+            .fontWeight(.semibold)
+            .foregroundColor(SettingsStyle.text)
+
+          Picker("Backup scope", selection: $backupViewModel.exportScope) {
+            ForEach(DataBackupExportScope.allCases) { scope in
+              Text(scope.title).tag(scope)
+            }
+          }
+          .pickerStyle(.segmented)
+          .frame(maxWidth: 360)
+          .disabled(backupViewModel.isExportingBackup || backupViewModel.isImportingBackup)
+
+          Text("Creates a portable .dayflowbackup file with dates and text only.")
+            .font(.custom("Figtree", size: 12))
+            .foregroundColor(SettingsStyle.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+          HStack(spacing: 12) {
+            SettingsPrimaryButton(
+              title: backupViewModel.isExportingBackup ? "Exporting…" : "Export text backup",
+              systemImage: backupViewModel.isExportingBackup ? nil : "externaldrive.badge.plus",
+              isLoading: backupViewModel.isExportingBackup,
+              isDisabled: rangeInvalid && backupViewModel.exportScope == .selectedRange,
+              action: {
+                backupViewModel.synchronizeSelectedRange(
+                  startDate: viewModel.exportStartDate,
+                  endDate: viewModel.exportEndDate
+                )
+                backupViewModel.exportTextBackup()
+              }
+            )
+
+            SettingsSecondaryButton(
+              title: backupViewModel.isImportingBackup ? "Importing…" : "Import backup",
+              systemImage: "square.and.arrow.down.on.square",
+              isDisabled: backupViewModel.isExportingBackup || backupViewModel.isImportingBackup,
+              action: backupViewModel.selectBackupForImport
+            )
+          }
+
+          if let message = backupViewModel.exportStatusMessage {
+            Text(message)
+              .font(.custom("Figtree", size: 12))
+              .foregroundColor(SettingsStyle.statusGood)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+
+          if let error = backupViewModel.exportErrorMessage {
+            Text(error)
+              .font(.custom("Figtree", size: 12))
+              .foregroundColor(SettingsStyle.destructive)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+
+          if let message = backupViewModel.importStatusMessage {
+            Text(message)
+              .font(.custom("Figtree", size: 12))
+              .foregroundColor(SettingsStyle.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+
+          if let error = backupViewModel.importErrorMessage {
+            Text(error)
+              .font(.custom("Figtree", size: 12))
+              .foregroundColor(SettingsStyle.destructive)
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
       }
     }
@@ -283,6 +375,68 @@ struct SettingsDataTabView: View {
     formatter.setLocalizedDateFormatFromTemplate("MMM d, yyyy")
     return formatter
   }()
+}
+
+private struct DataBackupImportPreviewSheet: View {
+  @ObservedObject var viewModel: DataBackupSettingsViewModel
+  let preview: ImportPreview
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text("Import text backup")
+          .font(.custom("Figtree", size: 20))
+          .fontWeight(.semibold)
+          .foregroundColor(SettingsStyle.text)
+
+        Text("This backup restores dates and text only. Videos and screenshots are not included.")
+          .font(.custom("Figtree", size: 12))
+          .foregroundColor(SettingsStyle.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+
+      VStack(alignment: .leading, spacing: 10) {
+        previewRow(label: "Date range", value: "\(preview.dateRange.startDay) to \(preview.dateRange.endDay)")
+        previewRow(label: "Text records", value: "\(preview.counts.totalTextRecordCount)")
+        previewRow(label: "Records to add", value: "\(preview.recordsToAdd)")
+        previewRow(label: "Duplicates to skip", value: "\(preview.exactDuplicatesToSkip)")
+        previewRow(label: "Conflicts to skip", value: "\(preview.conflictsToSkip)")
+      }
+
+      if preview.conflictsToSkip > 0 {
+        Text("Some local records already exist and were preserved.")
+          .font(.custom("Figtree", size: 12))
+          .foregroundColor(SettingsStyle.statusWarn)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+
+      HStack(spacing: 10) {
+        SettingsSecondaryButton(title: "Cancel", action: viewModel.cancelImportPreview)
+        SettingsPrimaryButton(
+          title: viewModel.isImportingBackup ? "Importing…" : "Import",
+          systemImage: viewModel.isImportingBackup ? nil : "square.and.arrow.down",
+          isLoading: viewModel.isImportingBackup,
+          action: viewModel.confirmImportPreview
+        )
+      }
+    }
+    .padding(28)
+    .frame(width: 440, alignment: .leading)
+    .background(Color.white)
+  }
+
+  private func previewRow(label: String, value: String) -> some View {
+    HStack(alignment: .firstTextBaseline) {
+      Text(label)
+        .font(.custom("Figtree", size: 12))
+        .foregroundColor(SettingsStyle.secondary)
+      Spacer(minLength: 12)
+      Text(value)
+        .font(.custom("Figtree", size: 12))
+        .fontWeight(.semibold)
+        .foregroundColor(SettingsStyle.text)
+    }
+  }
 }
 
 // MARK: - Custom calendar grid

@@ -366,7 +366,7 @@ extension MainView {
     withAnimation(.spring(response: 0.25, dampingFraction: 0.92)) {
       showScreenRecordingPermissionNotice = false
     }
-    ScreenRecordingPermissionNotice.openSystemSettings()
+    ScreenRecordingPermissionNotice.requestAccessThenOpenSystemSettings()
   }
 
   private func handleScreenRecordingPermissionNoticeDismiss() {

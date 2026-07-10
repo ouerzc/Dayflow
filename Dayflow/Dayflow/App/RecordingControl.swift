@@ -36,10 +36,14 @@ enum RecordingControl {
 
   static func start(reason: String) {
     Task { @MainActor in
-      guard await hasScreenRecordingPermission() else {
-        print("[RecordingControl] Screen recording permission not granted; start ignored")
-        ScreenRecordingPermissionNotice.post(reason: "recording_control_start")
-        return
+      if !(await hasScreenRecordingPermission()) {
+        _ = ScreenRecordingPermissionNotice.requestAccess()
+
+        guard await hasScreenRecordingPermission() else {
+          print("[RecordingControl] Screen recording permission not granted; start ignored")
+          ScreenRecordingPermissionNotice.post(reason: "recording_control_start")
+          return
+        }
       }
 
       PauseManager.shared.clearPauseState()
